@@ -1,0 +1,4 @@
+[project]
+name = "research-project-copilot"
+description = "An MCP-powered agent that understands your ongoing projects, retrieves relevant information, analyzes experiment results, and helps you decide what to do next"
+readme = "README.me"
