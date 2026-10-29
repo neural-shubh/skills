@@ -1,0 +1,188 @@
+{
+  "project": {
+    "name": "AI Research & Project Copilot",
+    "slug": "research-project-copilot",
+    "version": "0.1.0",
+    "status": "planning",
+    "purpose": "An MCP-powered assistant that searches project knowledge and experiment records, compares runs, saves research notes, and helps plan evidence-based next steps.",
+    "primary_learning_goal": "Practice MCP primitives and tool integration before adding agent orchestration."
+  },
+  "design_principles": [
+    "Start with a small, testable MCP server.",
+    "Keep tool outputs structured and predictable.",
+    "Separate project specification from runtime data.",
+    "Recommendations must distinguish recorded evidence from hypotheses.",
+    "Require human approval for destructive or consequential changes."
+  ],
+  "initial_stack": {
+    "language": "Python",
+    "protocol": "Model Context Protocol (MCP)",
+    "mcp_sdk": "Python MCP SDK",
+    "database": "SQLite",
+    "client": "An MCP-compatible client/host; select during implementation",
+    "llm": "Configurable; do not hard-code a provider in the specification"
+  },
+  "mcp_surface": {
+    "tools": [
+      {
+        "name": "list_projects",
+        "purpose": "List registered projects.",
+        "input": {},
+        "output": "Array of project summaries",
+        "phase": 1,
+        "side_effects": "read_only"
+      },
+      {
+        "name": "search_experiments",
+        "purpose": "Search experiment records by project and keyword.",
+        "input": {
+          "project": "string",
+          "keyword": "string"
+        },
+        "output": "Array of matching experiment summaries",
+        "phase": 1,
+        "side_effects": "read_only"
+      },
+      {
+        "name": "compare_experiments",
+        "purpose": "Compare two recorded experiments and report metric differences.",
+        "input": {
+          "experiment_id_a": "integer",
+          "experiment_id_b": "integer"
+        },
+        "output": "Structured comparison with metric names, values, deltas, and missing-data notes",
+        "phase": 1,
+        "side_effects": "read_only"
+      },
+      {
+        "name": "save_research_note",
+        "purpose": "Save a user-provided research note.",
+        "input": {
+          "project": "string",
+          "note": "string"
+        },
+        "output": "Confirmation with saved note ID",
+        "phase": 2,
+        "side_effects": "write",
+        "safety": "Validate input and confirm the target project; never silently overwrite."
+      }
+    ],
+    "resources": [
+      {
+        "name": "project_summary",
+        "purpose": "Expose a concise summary for a registered project.",
+        "phase": 2
+      },
+      {
+        "name": "experiment_log",
+        "purpose": "Expose experiment records for a selected project.",
+        "phase": 2
+      }
+    ],
+    "prompts": [
+      {
+        "name": "review_experiments",
+        "purpose": "Review experiment results, limitations, and possible next tests.",
+        "phase": 2
+      }
+    ]
+  },
+  "data_model": {
+    "Project": {
+      "id": "integer",
+      "name": "string",
+      "description": "string",
+      "repository_path": "optional string"
+    },
+    "Experiment": {
+      "id": "integer",
+      "project_id": "integer",
+      "name": "string",
+      "date": "ISO-8601 date or datetime",
+      "configuration": "JSON object",
+      "metrics": "JSON object of metric name to numeric value",
+      "notes": "string"
+    },
+    "ResearchNote": {
+      "id": "integer",
+      "project_id": "integer",
+      "created_at": "ISO-8601 datetime",
+      "note": "string"
+    }
+  },
+  "sample_projects": [
+    {
+      "name": "Person Re-ID",
+      "description": "Placeholder project entry; populate only with verified experiment records."
+    },
+    {
+      "name": "ARGUS",
+      "description": "Local document intelligence project; populate only with verified experiment records."
+    }
+  ],
+  "phases": [
+    {
+      "id": 1,
+      "name": "MCP fundamentals",
+      "deliverables": [
+        "Initialize project and Python environment",
+        "Create SQLite schema and a small synthetic seed dataset",
+        "Implement list_projects",
+        "Implement search_experiments",
+        "Implement compare_experiments",
+        "Test each tool through MCP Inspector"
+      ],
+      "done_when": "All three read-only tools return valid, useful results for seeded test cases."
+    },
+    {
+      "id": 2,
+      "name": "MCP context and notes",
+      "deliverables": [
+        "Add save_research_note with validation",
+        "Expose project summary and experiment log resources",
+        "Add review_experiments prompt",
+        "Add tests for invalid IDs, empty searches, and malformed data"
+      ],
+      "done_when": "Tools, resources, and prompt are exercised and documented."
+    },
+    {
+      "id": 3,
+      "name": "LLM client integration",
+      "deliverables": [
+        "Connect an MCP-compatible LLM client",
+        "Test tool selection on multi-step user requests",
+        "Log tool calls and results for debugging",
+        "Document configuration and setup"
+      ],
+      "done_when": "The assistant can answer a project question using retrieved records and clearly state when evidence is missing."
+    },
+    {
+      "id": 4,
+      "name": "Optional agent workflow",
+      "deliverables": [
+        "Consider LangGraph orchestration only after the MCP-first version works",
+        "Add a human-approved research planning workflow"
+      ],
+      "done_when": "An explicit use case justifies the added orchestration."
+    }
+  ],
+  "constraints": [
+    "Do not scan arbitrary folders or repositories automatically in v0.1.",
+    "Use synthetic seed data until real experiment records are intentionally imported.",
+    "Do not fabricate metrics or infer unrecorded experiment outcomes.",
+    "Do not execute shell commands or modify source code in the initial version.",
+    "Keep secrets and credentials out of the JSON spec and database."
+  ],
+  "acceptance_tests": [
+    "Listing projects returns registered projects only.",
+    "Experiment search filters results by project and keyword.",
+    "Comparison aligns matching metric names and flags absent metrics.",
+    "Saving a note returns a stable note ID and persists after restart.",
+    "No experiment recommendation claims evidence not present in retrieved records."
+  ],
+  "open_decisions": [
+    "Which MCP-compatible client/host will be used?",
+    "Which project should provide the first real experiment records?",
+    "Should later repository indexing be read-only and explicitly allowlisted?"
+  ]
+}
